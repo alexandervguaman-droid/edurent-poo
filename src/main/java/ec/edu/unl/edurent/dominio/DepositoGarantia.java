@@ -1,8 +1,5 @@
 package ec.edu.unl.edurent.dominio;
 
-/**
- * Parte de una Transaccion (composicion): solo Transaccion puede crearlo.
- */
 public class DepositoGarantia {
     public static final String PENDIENTE = "PENDIENTE";
     public static final String RETENIDO = "RETENIDO";
@@ -18,54 +15,43 @@ public class DepositoGarantia {
 
     DepositoGarantia(double monto) {
         if (monto <= 0) {
-            throw new IllegalArgumentException("El monto de la garantia debe ser mayor que cero.");
+            throw new IllegalArgumentException("El monto de la garantía debe ser mayor que cero.");
         }
         contadorGarantias++;
         this.idGarantia = String.format("GAR-%03d", contadorGarantias);
         this.montoRetenido = monto;
         this.estadoGarantia = PENDIENTE;
-        this.motivoRetencion = "Sin retencion";
-    }
-
-    public String getIdGarantia() {
-        return idGarantia;
-    }
-
-    public double getMontoRetenido() {
-        return montoRetenido;
-    }
-
-    public String getEstadoGarantia() {
-        return estadoGarantia;
-    }
-
-    public String getMotivoRetencion() {
-        return motivoRetencion;
+        this.motivoRetencion = "Sin retención";
     }
 
     public boolean procesarRetencion() {
-        if (montoRetenido <= 0 || !PENDIENTE.equals(estadoGarantia)) {
+        if (!PENDIENTE.equals(estadoGarantia)) {
             return false;
         }
-        estadoGarantia = RETENIDO;
-        motivoRetencion = "Garantia por alquiler de articulo";
+        this.estadoGarantia = RETENIDO;
+        this.motivoRetencion = "Garantía activa por alquiler en curso";
         return true;
     }
 
     public void liberarFondos() {
-        if (!RETENIDO.equals(estadoGarantia) && !PENALIZADO.equals(estadoGarantia)) {
-            throw new IllegalStateException("No hay fondos retenidos para liberar. Estado: " + estadoGarantia);
+        if (!RETENIDO.equals(estadoGarantia)) {
+            throw new IllegalStateException("Solo se pueden liberar garantías en estado RETENIDO.");
         }
-        estadoGarantia = LIBERADO;
+        this.estadoGarantia = LIBERADO;
+        this.motivoRetencion = "Artículo devuelto sin novedades";
     }
 
-    public void ejecutarPenalizacion(double penalizacion) {
-        if (penalizacion <= 0 || penalizacion > montoRetenido) {
-            throw new IllegalArgumentException(
-                    "La penalizacion debe estar entre 0 y el monto retenido (" + montoRetenido + ").");
+    public void ejecutarPenalizacion(double montoPenalizacion) {
+        if (montoPenalizacion <= 0 || montoPenalizacion > montoRetenido) {
+            throw new IllegalArgumentException("La penalización debe ser positiva y no mayor al monto retenido (" + montoRetenido + ").");
         }
-        montoRetenido = penalizacion;
-        estadoGarantia = PENALIZADO;
-        motivoRetencion = "Penalizacion aplicada: $" + String.format("%.2f", penalizacion);
+        this.montoRetenido -= montoPenalizacion;
+        this.estadoGarantia = PENALIZADO;
+        this.motivoRetencion = "Penalización aplicada por daños o retraso";
     }
+
+    public String getIdGarantia() { return idGarantia; }
+    public double getMontoRetenido() { return montoRetenido; }
+    public String getEstadoGarantia() { return estadoGarantia; }
+    public String getMotivoRetencion() { return motivoRetencion; }
 }

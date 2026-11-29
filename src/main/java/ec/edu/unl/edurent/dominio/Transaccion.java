@@ -29,34 +29,84 @@ public class Transaccion {
     public Transaccion(Estudiante arrendatario, Articulo articulo, PuntoEntrega puntoEntrega,
                        LocalDate fechaInicio, LocalDate fechaFin, String tipoTransaccion) {
         if (arrendatario == null || articulo == null || puntoEntrega == null) {
-            throw new IllegalArgumentException("Estudiante, articulo y punto de entrega son obligatorios.");
+            throw new IllegalArgumentException("Estudiante, artículo y punto de entrega son obligatorios.");
         }
         if (fechaInicio == null || fechaFin == null) {
             throw new IllegalArgumentException("Las fechas son obligatorias.");
         }
         if (fechaFin.isBefore(fechaInicio)) {
-            throw new IllegalArgumentException("La fecha de fin (" + fechaFin
-                    + ") no puede ser anterior a la de inicio (" + fechaInicio + ").");
+            throw new IllegalArgumentException("La fecha fin (" + fechaFin + ") no puede ser anterior a inicio (" + fechaInicio + ").");
         }
-        if (!TIPO_ALQUILER.equals(tipoTransaccion) && !TIPO_VENTA.equals(tipoTransaccion)) {
-            throw new IllegalArgumentException("Tipo de transaccion no valido: " + tipoTransaccion);
+        if (!arrendatario.isRegistrado()) {
+            throw new IllegalStateException("El estudiante arrendatario debe tener su perfil registrado.");
+        }
+        if (!articulo.isDisponible()) {
+            throw new IllegalStateException("El artículo " + articulo.getIdArticulo() + " no está disponible (estado: " + articulo.getEstadoDisponibilidad() + ").");
         }
 
+        contadorTransacciones++;
+        this.idTransaccion = String.format("TRX-%03d", contadorTransacciones);
         this.arrendatario = arrendatario;
         this.articulo = articulo;
         this.puntoEntrega = puntoEntrega;
         this.fechaInicio = fechaInicio;
         this.fechaFin = fechaFin;
-        this.tipoTransaccion = tipoTransaccion;
-
-        long dias = ChronoUnit.DAYS.between(fechaInicio, fechaFin) + 1;
-        this.montoTotal = TIPO_ALQUILER.equals(tipoTransaccion)
-                ? articulo.getPrecioEstimado() * TARIFA_DIARIA * dias
-                : articulo.getPrecioEstimado();
-
+        this.tipoTransaccion = (tipoTransaccion == null || tipoTransaccion.isBlank()) ? TIPO_ALQUILER : tipoTransaccion.trim().toUpperCase();
         this.estadoActual = PENDIENTE;
-        contadorTransacciones++;
-        this.idTransaccion = String.format("TRX-%03d", contadorTransacciones);
+
+        long dias = Math.max(1, ChronoUnit.DAYS.between(fechaInicio, fechaFin));
+        if (TIPO_ALQUILER.equals(this.tipoTransaccion)) {
+            this.montoTotal = articulo.getPrecioEstimado() * TARIFA_DIARIA * dias;
+            // Composición: Transaccion crea y administra el ciclo de vida de DepositoGarantia
+            this.deposito = new DepositoGarantia(articulo.calcularValorGarantia());
+        } else {
+            this.montoTotal = articulo.getPrecioEstimado();
+            this.deposito = null;
+        }
+    }
+
+    public void iniciarTransaccion() {
+        if (!PENDIENTE.equals(estadoActual)) {
+            throw new IllegalStateException("Solo se puede iniciar una transacción en estado PENDIENTE.");
+        }
+        if (!articulo.isDisponible()) {
+            throw new IllegalStateException("El artículo " + articulo.getIdArticulo() + " ya no está disponible.");
+        }
+        if (deposito != null) {
+            deposito.procesarRetencion();
+        }
+        articulo.actualizarEstado(Articulo.ALQUILADO);
+        this.estadoActual = EN_CURSO;
+    }
+
+    public void confirmarEntrega() {
+        if (!EN_CURSO.equals(estadoActual)) {
+            throw new IllegalStateException("La transacción debe estar EN_CURSO para confirmar entrega.");
+        }
+        puntoEntrega.registrarEncuentro(this);
+        this.estadoActual = ENTREGADA;
+    }
+
+    public void finalizarTransaccion() {
+        if (!ENTREGADA.equals(estadoActual) && !EN_CURSO.equals(estadoActual)) {
+            throw new IllegalStateException("No se puede finalizar una transacción en estado " + estadoActual);
+        }
+        if (deposito != null && DepositoGarantia.RETENIDO.equals(deposito.getEstadoGarantia())) {
+            deposito.liberarFondos();
+        }
+        articulo.actualizarEstado(Articulo.DISPONIBLE);
+        this.estadoActual = FINALIZADA;
+    }
+
+    public void cancelarTransaccion() {
+        if (FINALIZADA.equals(estadoActual) || CANCELADA.equals(estadoActual)) {
+            throw new IllegalStateException("No se puede cancelar una transacción ya finalizada o cancelada.");
+        }
+        if (deposito != null && DepositoGarantia.RETENIDO.equals(deposito.getEstadoGarantia())) {
+            deposito.liberarFondos();
+        }
+        articulo.actualizarEstado(Articulo.DISPONIBLE);
+        this.estadoActual = CANCELADA;
     }
 
     public String getIdTransaccion() { return idTransaccion; }
@@ -70,53 +120,13 @@ public class Transaccion {
     public PuntoEntrega getPuntoEntrega() { return puntoEntrega; }
     public DepositoGarantia getDeposito() { return deposito; }
 
-    public void iniciarTransaccion() {
-        if (!PENDIENTE.equals(estadoActual)) {
-            throw new IllegalStateException("Solo se puede iniciar una transaccion PENDIENTE. Estado: " + estadoActual);
-        }
-        if (!articulo.isDisponible()) {
-            throw new IllegalStateException("El articulo " + articulo.getIdArticulo()
-                    + " no esta disponible (estado: " + articulo.getEstadoDisponibilidad() + ").");
-        }
-        articulo.actualizarEstado(Articulo.ALQUILADO);
-        if (TIPO_ALQUILER.equals(tipoTransaccion)) {
-            deposito = new DepositoGarantia(articulo.calcularValorGarantia());
-            deposito.procesarRetencion();
-        }
-        estadoActual = EN_CURSO;
-    }
-
-    public void confirmarEntrega() {
-        if (!EN_CURSO.equals(estadoActual)) {
-            throw new IllegalStateException("Solo se puede confirmar la entrega de una transaccion EN_CURSO.");
-        }
-        puntoEntrega.registrarEncuentro(this);
-        estadoActual = ENTREGADA;
-    }
-
-    public void finalizarTransaccion() {
-        if (!ENTREGADA.equals(estadoActual)) {
-            throw new IllegalStateException("Solo se puede finalizar una transaccion ENTREGADA.");
-        }
-        if (TIPO_ALQUILER.equals(tipoTransaccion)) {
-            articulo.actualizarEstado(Articulo.DISPONIBLE);
-            deposito.liberarFondos();
-        } else {
-            articulo.actualizarEstado(Articulo.NO_DISPONIBLE);
-        }
-        estadoActual = FINALIZADA;
-    }
-
-    public void cancelarTransaccion() {
-        if (!PENDIENTE.equals(estadoActual) && !EN_CURSO.equals(estadoActual)) {
-            throw new IllegalStateException("No se puede cancelar una transaccion en estado " + estadoActual);
-        }
-        if (EN_CURSO.equals(estadoActual)) {
-            articulo.actualizarEstado(Articulo.DISPONIBLE);
-            if (deposito != null) {
-                deposito.liberarFondos();
-            }
-        }
-        estadoActual = CANCELADA;
+    @Override
+    public String toString() {
+        String infoGarantia = (deposito != null)
+                ? String.format(" | Garantía %s: %s ($%.2f)", deposito.getIdGarantia(), deposito.getEstadoGarantia(), deposito.getMontoRetenido())
+                : "";
+        return String.format("[%s] %s | Artículo: %s (%s) | Arrendatario: %s | Monto: $%.2f | Estado: %s%s",
+                idTransaccion, tipoTransaccion, articulo.getIdArticulo(), articulo.getTitulo(),
+                arrendatario.getIdEstudiante(), montoTotal, estadoActual, infoGarantia);
     }
 }

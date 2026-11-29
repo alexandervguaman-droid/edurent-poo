@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 public class KitLaboratorio extends Articulo {
-    public static final double PorcentaajeGarantiaKit = 0.35;
+    public static final double PORCENTAJE_GARANTIA_KIT = 0.35;
 
     private final List<String> listaComponentes;
     private String nivelDesgaste;
@@ -20,41 +20,41 @@ public class KitLaboratorio extends Articulo {
         this.componentesEsperados = componentesEsperados;
         this.listaComponentes = new ArrayList<>();
         setNivelDesgaste(nivelDesgaste);
-        registrarCreacion();
+    }
+
+    public void agregarComponente(String componente) {
+        if (componente == null || componente.isBlank()) {
+            throw new IllegalArgumentException("El nombre del componente no puede estar vacío.");
+        }
+        listaComponentes.add(componente.trim());
+    }
+
+    public boolean verificarComponentesCompletos() {
+        return listaComponentes.size() >= componentesEsperados;
+    }
+
+    @Override
+    public double calcularValorGarantia() {
+        return precioEstimado * PORCENTAJE_GARANTIA_KIT;
+    }
+
+    @Override
+    public String mostrarDetalles() {
+        return super.mostrarDetalles() + " | Kit: " + listaComponentes.size() + "/" + componentesEsperados
+                + " componentes (completo=" + verificarComponentesCompletos() + "), desgaste " + nivelDesgaste;
     }
 
     public List<String> getListaComponentes() {
         return Collections.unmodifiableList(listaComponentes);
     }
 
-    public void agregarComponente(String componente) {
-        if (componente == null || componente.isBlank()) {
-            throw new IllegalArgumentException("El nombre del componente no puede estar vacio.");
-        }
-        listaComponentes.add(componente.trim());
-    }
-
     public String getNivelDesgaste() { return nivelDesgaste; }
+    public int getComponentesEsperados() { return componentesEsperados; }
 
     public void setNivelDesgaste(String nivelDesgaste) {
-        if (!"BAJO".equals(nivelDesgaste) && !"MEDIO".equals(nivelDesgaste) && !"ALTO".equals(nivelDesgaste)) {
-            throw new IllegalArgumentException("Nivel de desgaste invalido (use BAJO, MEDIO o ALTO): " + nivelDesgaste);
+        if (nivelDesgaste == null || nivelDesgaste.isBlank()) {
+            throw new IllegalArgumentException("El nivel de desgaste no puede estar vacío.");
         }
-        this.nivelDesgaste = nivelDesgaste;
-    }
-
-    public boolean verificarComponentesCompletos() {
-        return listaComponentes.size() == componentesEsperados;
-    }
-
-    @Override
-    public double calcularValorGarantia() {
-        return getPrecioEstimado() * PorcentaajeGarantiaKit;
-    }
-
-    @Override
-    public String mostrarDetalles() {
-        return super.mostrarDetalles() + " | kit: " + listaComponentes.size() + "/"
-                + componentesEsperados + " componentes, desgaste " + nivelDesgaste;
+        this.nivelDesgaste = nivelDesgaste.trim().toUpperCase();
     }
 }

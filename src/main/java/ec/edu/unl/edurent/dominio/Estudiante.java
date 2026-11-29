@@ -32,91 +32,90 @@ public class Estudiante {
         this.idEstudiante = String.format("EST-%03d", contadorEstudiantes);
     }
 
-    public static int getContadorEstudiantes() { return contadorEstudiantes; }
+    public void registrarPerfil() {
+        if (!verificarCorreoDominio()) {
+            throw new IllegalArgumentException("Dominio institucional no permitido: " + correoInstitucional);
+        }
+        this.registrado = true;
+    }
+
+    public boolean verificarCorreoDominio() {
+        if (correoInstitucional == null) return false;
+        String correoLower = correoInstitucional.toLowerCase();
+        return DOMINIOS_PERMITIDOS.stream().anyMatch(correoLower::endsWith);
+    }
+
+    public void publicarArticulo(Articulo articulo) {
+        if (!registrado) {
+            throw new IllegalStateException("Debe registrar su perfil antes de publicar artículos.");
+        }
+        if (articulo == null) {
+            throw new IllegalArgumentException("El artículo no puede ser nulo.");
+        }
+        articulosPublicados.add(articulo);
+    }
+
+    public void calificarUsuario(int puntuacion) {
+        if (puntuacion < 1 || puntuacion > REPUTACION_MAXIMA) {
+            throw new IllegalArgumentException("La calificación debe estar entre 1 y 5. Valor recibido: " + puntuacion);
+        }
+        float sumaTotal = (this.reputacion * this.totalCalificaciones) + puntuacion;
+        this.totalCalificaciones++;
+        this.reputacion = sumaTotal / this.totalCalificaciones;
+    }
+
+    public static int getContadorEstudiantes() {
+        return contadorEstudiantes;
+    }
+
     public String getIdEstudiante() { return idEstudiante; }
     public String getNombres() { return nombres; }
-
-    public void setNombres(String nombres) {
-        if (nombres == null || nombres.isBlank()) {
-            throw new IllegalArgumentException("Los nombres no pueden estar vacios.");
-        }
-        this.nombres = nombres.trim();
-    }
-
     public String getApellidos() { return apellidos; }
-
-    public void setApellidos(String apellidos) {
-        if (apellidos == null || apellidos.isBlank()) {
-            throw new IllegalArgumentException("Los apellidos no pueden estar vacios.");
-        }
-        this.apellidos = apellidos.trim();
-    }
-
     public String getCorreoInstitucional() { return correoInstitucional; }
-
-    public void setCorreoInstitucional(String correo) {
-        if (!esCorreoInstitucional(correo)) {
-            throw new IllegalArgumentException("El correo no pertenece a un dominio institucional permitido: " + correo);
-        }
-        this.correoInstitucional = correo.trim().toLowerCase();
-    }
-
     public String getUniversidad() { return universidad; }
-
-    public void setUniversidad(String universidad) {
-        if (universidad == null || universidad.isBlank()) {
-            throw new IllegalArgumentException("La universidad no puede estar vacia.");
-        }
-        this.universidad = universidad.trim();
-    }
-
     public float getReputacion() { return reputacion; }
+    public int getTotalCalificaciones() { return totalCalificaciones; }
     public boolean isRegistrado() { return registrado; }
 
     public List<Articulo> getArticulosPublicados() {
         return Collections.unmodifiableList(articulosPublicados);
     }
 
-    private static boolean esCorreoInstitucional(String correo) {
-        if (correo == null) return false;
-        String c = correo.trim().toLowerCase();
-        for (String dominio : DOMINIOS_PERMITIDOS) {
-            if (c.endsWith(dominio) && c.length() > dominio.length()) return true;
+    public void setNombres(String nombres) {
+        if (nombres == null || nombres.isBlank()) {
+            throw new IllegalArgumentException("Los nombres no pueden estar vacíos.");
         }
-        return false;
+        this.nombres = nombres.trim();
     }
 
-    public boolean verificarCorreoDominio() {
-        return esCorreoInstitucional(correoInstitucional);
+    public void setApellidos(String apellidos) {
+        if (apellidos == null || apellidos.isBlank()) {
+            throw new IllegalArgumentException("Los apellidos no pueden estar vacíos.");
+        }
+        this.apellidos = apellidos.trim();
     }
 
-    public void registrarParfi() {
-        if (registrado) {
-            throw new IllegalStateException("El estudiante " + idEstudiante + " ya esta registrado.");
+    public void setCorreoInstitucional(String correoInstitucional) {
+        if (correoInstitucional == null || correoInstitucional.isBlank()) {
+            throw new IllegalArgumentException("El correo institucional no puede estar vacío.");
         }
-        this.registrado = true;
+        String limpio = correoInstitucional.trim();
+        boolean valido = DOMINIOS_PERMITIDOS.stream().anyMatch(d -> limpio.toLowerCase().endsWith(d));
+        if (!valido) {
+            throw new IllegalArgumentException("Dominio institucional no permitido: " + limpio);
+        }
+        this.correoInstitucional = limpio;
     }
 
-    public void publicarArticulo(Articulo articulo) {
-        if (articulo == null) {
-            throw new IllegalArgumentException("No se puede publicar un articulo nulo.");
+    public void setUniversidad(String universidad) {
+        if (universidad == null || universidad.isBlank()) {
+            throw new IllegalArgumentException("La universidad no puede estar vacía.");
         }
-        if (!registrado) {
-            throw new IllegalStateException("Debe registrar su perfil antes de publicar articulos.");
-        }
-        articulosPublicados.add(articulo);
-    }
-
-    public void calificarUsuario(int puntos) {
-        if (puntos < 1 || puntos > REPUTACION_MAXIMA) {
-            throw new IllegalArgumentException("La calificacion debe estar entre 1 y 5. Valor recibido: " + puntos);
-        }
-        reputacion = (reputacion * totalCalificaciones + puntos) / (totalCalificaciones + 1);
-        totalCalificaciones++;
+        this.universidad = universidad.trim();
     }
 
     @Override
     public String toString() {
-        return idEstudiante + " " + nombres + " " + apellidos + " (" + universidad + ")";
+        return idEstudiante + " - " + nombres + " " + apellidos + " (" + universidad + ")";
     }
 }

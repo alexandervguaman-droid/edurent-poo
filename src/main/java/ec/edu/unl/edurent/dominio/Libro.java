@@ -1,7 +1,7 @@
 package ec.edu.unl.edurent.dominio;
 
 public class Libro extends Articulo {
-    public static final double PorcentjeGarantiaLiibrO = 0.20;
+    public static final double PORCENTAJE_GARANTIA_LIBRO = 0.20;
 
     private String autor;
     private String edicion;
@@ -13,28 +13,35 @@ public class Libro extends Articulo {
         setAutor(autor);
         setEdicion(edicion);
         setIsbn(isbn);
-        registrarCreacion();
+    }
+
+    @Override
+    public double calcularValorGarantia() {
+        return precioEstimado * PORCENTAJE_GARANTIA_LIBRO;
+    }
+
+    @Override
+    public String mostrarDetalles() {
+        return super.mostrarDetalles() + " | Libro de " + autor + ", ed. " + edicion + " (ISBN: " + isbn + ")";
     }
 
     public String getAutor() { return autor; }
+    public String getEdicion() { return edicion; }
+    public String getIsbn() { return isbn; }
 
     public void setAutor(String autor) {
         if (autor == null || autor.isBlank()) {
-            throw new IllegalArgumentException("El autor no puede estar vacio.");
+            throw new IllegalArgumentException("El autor no puede estar vacío.");
         }
         this.autor = autor.trim();
     }
 
-    public String getEdicion() { return edicion; }
-
     public void setEdicion(String edicion) {
         if (edicion == null || edicion.isBlank()) {
-            throw new IllegalArgumentException("La edicion no puede estar vacia.");
+            throw new IllegalArgumentException("La edición no puede estar vacía.");
         }
         this.edicion = edicion.trim();
     }
-
-    public String getIsbn() { return isbn; }
 
     public void setIsbn(String isbn) {
         if (isbn == null) {
@@ -42,18 +49,8 @@ public class Libro extends Articulo {
         }
         String limpio = isbn.replace("-", "").trim();
         if (!limpio.matches("\\d{10}|\\d{13}")) {
-            throw new IllegalArgumentException("ISBN invalido (debe tener 10 o 13 digitos): " + isbn);
+            throw new IllegalArgumentException("ISBN inválido (debe tener 10 o 13 dígitos): " + isbn);
         }
         this.isbn = limpio;
-    }
-
-    @Override
-    public double calcularValorGarantia() {
-        return getPrecioEstimado() * PorcentjeGarantiaLiibrO;
-    }
-
-    @Override
-    public String mostrarDetalles() {
-        return super.mostrarDetalles() + " | libro de " + autor + ", ed. " + edicion;
     }
 }

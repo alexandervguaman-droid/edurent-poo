@@ -1,7 +1,6 @@
 package ec.edu.unl.edurent.dominio;
 
 import java.time.LocalTime;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -12,70 +11,21 @@ public class PuntoEntrega {
     private final String idPunto;
     private String campusUniversitario;
     private String ubicacionEspecifica;
-    private String horarioAtencion; // formato HH:mm-HH:mm
+    private String horarioAtencion;
     private final List<Transaccion> encuentros;
 
     public PuntoEntrega(String campusUniversitario, String ubicacionEspecifica, String horarioAtencion) {
-        setCampusUniversitario(campusUniversitario);
-        setUbicacionEspecifica(ubicacionEspecifica);
-        setHorarioAtencion(horarioAtencion);
-        this.encuentros = new ArrayList<>();
+        if (campusUniversitario == null || campusUniversitario.isBlank()
+                || ubicacionEspecifica == null || ubicacionEspecifica.isBlank()
+                || horarioAtencion == null || horarioAtencion.isBlank()) {
+            throw new IllegalArgumentException("Todos los datos del punto de entrega son obligatorios.");
+        }
         contadorPuntos++;
-        this.idPunto = String.format("PTO-%03d", contadorPuntos);
-    }
-
-    public String getIdPunto() {
-        return idPunto;
-    }
-
-    public String getCampusUniversitario() {
-        return campusUniversitario;
-    }
-
-    public void setCampusUniversitario(String campus) {
-        if (campus == null || campus.isBlank()) {
-            throw new IllegalArgumentException("El campus no puede estar vacio.");
-        }
-        this.campusUniversitario = campus.trim();
-    }
-
-    public String getUbicacionEspecifica() {
-        return ubicacionEspecifica;
-    }
-
-    public void setUbicacionEspecifica(String ubicacion) {
-        if (ubicacion == null || ubicacion.isBlank()) {
-            throw new IllegalArgumentException("La ubicacion especifica no puede estar vacia.");
-        }
-        this.ubicacionEspecifica = ubicacion.trim();
-    }
-
-    public String getHorarioAtencion() {
-        return horarioAtencion;
-    }
-
-    public void setHorarioAtencion(String horario) {
-        if (horario == null) {
-            throw new IllegalArgumentException("El horario no puede ser nulo.");
-        }
-        try {
-            String[] partes = horario.split("-");
-            if (partes.length != 2) {
-                throw new IllegalArgumentException("Formato de horario invalido (use HH:mm-HH:mm): " + horario);
-            }
-            LocalTime inicio = LocalTime.parse(partes[0].trim());
-            LocalTime fin = LocalTime.parse(partes[1].trim());
-            if (!fin.isAfter(inicio)) {
-                throw new IllegalArgumentException("La hora de cierre debe ser posterior a la de apertura.");
-            }
-        } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("Horario con horas invalidas: " + horario, e);
-        }
-        this.horarioAtencion = horario.trim();
-    }
-
-    public List<Transaccion> getEncuentros() {
-        return Collections.unmodifiableList(encuentros);
+        this.idPunto = String.format("PTO-%02d", contadorPuntos);
+        this.campusUniversitario = campusUniversitario.trim();
+        this.ubicacionEspecifica = ubicacionEspecifica.trim();
+        this.horarioAtencion = horarioAtencion.trim();
+        this.encuentros = new ArrayList<>();
     }
 
     public boolean verificarDisponibilidad() {
@@ -83,16 +33,34 @@ public class PuntoEntrega {
     }
 
     public boolean verificarDisponibilidad(LocalTime hora) {
-        String[] partes = horarioAtencion.split("-");
-        LocalTime inicio = LocalTime.parse(partes[0].trim());
-        LocalTime fin = LocalTime.parse(partes[1].trim());
-        return !hora.isBefore(inicio) && !hora.isAfter(fin);
+        try {
+            String[] partes = horarioAtencion.split("-");
+            LocalTime inicio = LocalTime.parse(partes[0].trim());
+            LocalTime fin = LocalTime.parse(partes[1].trim());
+            return !hora.isBefore(inicio) && !hora.isAfter(fin);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public void registrarEncuentro(Transaccion transaccion) {
         if (transaccion == null) {
-            throw new IllegalArgumentException("La transaccion no puede ser nula.");
+            throw new IllegalArgumentException("La transacción no puede ser nula.");
         }
         encuentros.add(transaccion);
+    }
+
+    public String getIdPunto() { return idPunto; }
+    public String getCampusUniversitario() { return campusUniversitario; }
+    public String getUbicacionEspecifica() { return ubicacionEspecifica; }
+    public String getHorarioAtencion() { return horarioAtencion; }
+
+    public List<Transaccion> getEncuentros() {
+        return Collections.unmodifiableList(encuentros);
+    }
+
+    @Override
+    public String toString() {
+        return idPunto + " - " + campusUniversitario + " (" + ubicacionEspecifica + ", " + horarioAtencion + ")";
     }
 }
