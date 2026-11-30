@@ -1,5 +1,7 @@
 package ec.edu.unl.edurent.dominio;
 
+import ec.edu.unl.edurent.excepciones.OperacionInvalidaException;
+import ec.edu.unl.edurent.excepciones.ValidacionDominioException;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
@@ -29,19 +31,19 @@ public class Transaccion {
     public Transaccion(Estudiante arrendatario, Articulo articulo, PuntoEntrega puntoEntrega,
                        LocalDate fechaInicio, LocalDate fechaFin, String tipoTransaccion) {
         if (arrendatario == null || articulo == null || puntoEntrega == null) {
-            throw new IllegalArgumentException("Estudiante, artículo y punto de entrega son obligatorios.");
+            throw new ValidacionDominioException("Estudiante, artículo y punto de entrega son obligatorios.");
         }
         if (fechaInicio == null || fechaFin == null) {
-            throw new IllegalArgumentException("Las fechas son obligatorias.");
+            throw new ValidacionDominioException("Las fechas de inicio y fin son obligatorias.");
         }
         if (fechaFin.isBefore(fechaInicio)) {
-            throw new IllegalArgumentException("La fecha fin (" + fechaFin + ") no puede ser anterior a inicio (" + fechaInicio + ").");
+            throw new ValidacionDominioException("La fecha de fin (" + fechaFin + ") no puede ser anterior a la de inicio (" + fechaInicio + ").");
         }
         if (!arrendatario.isRegistrado()) {
-            throw new IllegalStateException("El estudiante arrendatario debe tener su perfil registrado.");
+            throw new OperacionInvalidaException("El estudiante arrendatario debe tener su perfil registrado.");
         }
         if (!articulo.isDisponible()) {
-            throw new IllegalStateException("El artículo " + articulo.getIdArticulo() + " no está disponible (estado: " + articulo.getEstadoDisponibilidad() + ").");
+            throw new OperacionInvalidaException("El artículo " + articulo.getIdArticulo() + " no está disponible (estado: " + articulo.getEstadoDisponibilidad() + ").");
         }
 
         contadorTransacciones++;
@@ -57,7 +59,6 @@ public class Transaccion {
         long dias = Math.max(1, ChronoUnit.DAYS.between(fechaInicio, fechaFin));
         if (TIPO_ALQUILER.equals(this.tipoTransaccion)) {
             this.montoTotal = articulo.getPrecioEstimado() * TARIFA_DIARIA * dias;
-            // Composición: Transaccion crea y administra el ciclo de vida de DepositoGarantia
             this.deposito = new DepositoGarantia(articulo.calcularValorGarantia());
         } else {
             this.montoTotal = articulo.getPrecioEstimado();
@@ -67,10 +68,10 @@ public class Transaccion {
 
     public void iniciarTransaccion() {
         if (!PENDIENTE.equals(estadoActual)) {
-            throw new IllegalStateException("Solo se puede iniciar una transacción en estado PENDIENTE.");
+            throw new OperacionInvalidaException("Solo se puede iniciar una transacción en estado PENDIENTE.");
         }
         if (!articulo.isDisponible()) {
-            throw new IllegalStateException("El artículo " + articulo.getIdArticulo() + " ya no está disponible.");
+            throw new OperacionInvalidaException("El artículo " + articulo.getIdArticulo() + " ya no está disponible.");
         }
         if (deposito != null) {
             deposito.procesarRetencion();
@@ -81,7 +82,7 @@ public class Transaccion {
 
     public void confirmarEntrega() {
         if (!EN_CURSO.equals(estadoActual)) {
-            throw new IllegalStateException("La transacción debe estar EN_CURSO para confirmar entrega.");
+            throw new OperacionInvalidaException("La transacción debe estar EN_CURSO para confirmar la entrega física.");
         }
         puntoEntrega.registrarEncuentro(this);
         this.estadoActual = ENTREGADA;
@@ -89,7 +90,7 @@ public class Transaccion {
 
     public void finalizarTransaccion() {
         if (!ENTREGADA.equals(estadoActual) && !EN_CURSO.equals(estadoActual)) {
-            throw new IllegalStateException("No se puede finalizar una transacción en estado " + estadoActual);
+            throw new OperacionInvalidaException("No se puede finalizar una transacción en estado " + estadoActual);
         }
         if (deposito != null && DepositoGarantia.RETENIDO.equals(deposito.getEstadoGarantia())) {
             deposito.liberarFondos();
@@ -100,7 +101,7 @@ public class Transaccion {
 
     public void cancelarTransaccion() {
         if (FINALIZADA.equals(estadoActual) || CANCELADA.equals(estadoActual)) {
-            throw new IllegalStateException("No se puede cancelar una transacción ya finalizada o cancelada.");
+            throw new OperacionInvalidaException("No se puede cancelar una transacción ya finalizada o cancelada.");
         }
         if (deposito != null && DepositoGarantia.RETENIDO.equals(deposito.getEstadoGarantia())) {
             deposito.liberarFondos();

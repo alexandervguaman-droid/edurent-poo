@@ -1,6 +1,7 @@
 package ec.edu.unl.edurent.negocio;
 
 import ec.edu.unl.edurent.dominio.*;
+import ec.edu.unl.edurent.excepciones.ValidacionDominioException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,7 +33,7 @@ public class GestorEduRent {
 
     public void publicarArticulo(Estudiante propietario, Articulo articulo) {
         if (propietario == null || articulo == null) {
-            throw new IllegalArgumentException("El propietario y el artículo son obligatorios.");
+            throw new ValidacionDominioException("El propietario y el artículo son obligatorios.");
         }
         propietario.publicarArticulo(articulo);
         catalogoArticulos.add(articulo);
@@ -44,7 +45,7 @@ public class GestorEduRent {
         Articulo articulo = buscarArticuloPorId(idArticulo);
 
         if (indicePunto < 0 || indicePunto >= puntosEntrega.size()) {
-            throw new IllegalArgumentException("Índice de punto de entrega fuera de rango.");
+            throw new ValidacionDominioException("Índice de punto de entrega fuera de rango (0 a " + (puntosEntrega.size() - 1) + ").");
         }
         PuntoEntrega punto = puntosEntrega.get(indicePunto);
 
@@ -56,38 +57,38 @@ public class GestorEduRent {
 
     public Articulo buscarArticuloPorId(String idArticulo) {
         if (idArticulo == null || idArticulo.isBlank()) {
-            throw new IllegalArgumentException("Debe ingresar un ID de artículo.");
+            throw new ValidacionDominioException("Debe ingresar un ID de artículo válido.");
         }
         for (Articulo art : catalogoArticulos) {
             if (art.getIdArticulo().equalsIgnoreCase(idArticulo.trim())) {
                 return art;
             }
         }
-        throw new IllegalArgumentException("No existe un artículo con ID: " + idArticulo);
+        throw new ValidacionDominioException("No existe un artículo con el ID: " + idArticulo);
     }
 
     public Transaccion buscarTransaccionPorId(String idTransaccion) {
         if (idTransaccion == null || idTransaccion.isBlank()) {
-            throw new IllegalArgumentException("Debe ingresar un ID de transacción.");
+            throw new ValidacionDominioException("Debe ingresar un ID de transacción válido.");
         }
         for (Transaccion trx : transacciones) {
             if (trx.getIdTransaccion().equalsIgnoreCase(idTransaccion.trim())) {
                 return trx;
             }
         }
-        throw new IllegalArgumentException("No existe una transacción con ID: " + idTransaccion);
+        throw new ValidacionDominioException("No existe una transacción con el ID: " + idTransaccion);
     }
 
     private Estudiante buscarEstudiantePorId(String idEstudiante) {
         if (idEstudiante == null || idEstudiante.isBlank()) {
-            throw new IllegalArgumentException("Debe ingresar un ID de estudiante.");
+            throw new ValidacionDominioException("Debe ingresar un ID de estudiante válido.");
         }
         for (Estudiante est : estudiantes) {
             if (est.getIdEstudiante().equalsIgnoreCase(idEstudiante.trim())) {
                 return est;
             }
         }
-        throw new IllegalArgumentException("No existe un estudiante con ID: " + idEstudiante);
+        throw new ValidacionDominioException("No existe un estudiante con el ID: " + idEstudiante);
     }
 
     public List<Estudiante> getEstudiantes() {

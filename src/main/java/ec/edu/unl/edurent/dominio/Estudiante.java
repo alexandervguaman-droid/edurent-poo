@@ -1,5 +1,7 @@
 package ec.edu.unl.edurent.dominio;
 
+import ec.edu.unl.edurent.excepciones.OperacionInvalidaException;
+import ec.edu.unl.edurent.excepciones.ValidacionDominioException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -34,7 +36,7 @@ public class Estudiante {
 
     public void registrarPerfil() {
         if (!verificarCorreoDominio()) {
-            throw new IllegalArgumentException("Dominio institucional no permitido: " + correoInstitucional);
+            throw new ValidacionDominioException("Dominio institucional no permitido: " + correoInstitucional);
         }
         this.registrado = true;
     }
@@ -47,17 +49,17 @@ public class Estudiante {
 
     public void publicarArticulo(Articulo articulo) {
         if (!registrado) {
-            throw new IllegalStateException("Debe registrar su perfil antes de publicar artículos.");
+            throw new OperacionInvalidaException("El estudiante debe registrar su perfil antes de publicar artículos.");
         }
         if (articulo == null) {
-            throw new IllegalArgumentException("El artículo no puede ser nulo.");
+            throw new ValidacionDominioException("El artículo a publicar no puede ser nulo.");
         }
         articulosPublicados.add(articulo);
     }
 
     public void calificarUsuario(int puntuacion) {
         if (puntuacion < 1 || puntuacion > REPUTACION_MAXIMA) {
-            throw new IllegalArgumentException("La calificación debe estar entre 1 y 5. Valor recibido: " + puntuacion);
+            throw new ValidacionDominioException("La calificación debe estar entre 1 y 5. Valor recibido: " + puntuacion);
         }
         float sumaTotal = (this.reputacion * this.totalCalificaciones) + puntuacion;
         this.totalCalificaciones++;
@@ -83,33 +85,33 @@ public class Estudiante {
 
     public void setNombres(String nombres) {
         if (nombres == null || nombres.isBlank()) {
-            throw new IllegalArgumentException("Los nombres no pueden estar vacíos.");
+            throw new ValidacionDominioException("Los nombres del estudiante no pueden estar vacíos.");
         }
         this.nombres = nombres.trim();
     }
 
     public void setApellidos(String apellidos) {
         if (apellidos == null || apellidos.isBlank()) {
-            throw new IllegalArgumentException("Los apellidos no pueden estar vacíos.");
+            throw new ValidacionDominioException("Los apellidos del estudiante no pueden estar vacíos.");
         }
         this.apellidos = apellidos.trim();
     }
 
     public void setCorreoInstitucional(String correoInstitucional) {
         if (correoInstitucional == null || correoInstitucional.isBlank()) {
-            throw new IllegalArgumentException("El correo institucional no puede estar vacío.");
+            throw new ValidacionDominioException("El correo institucional no puede estar vacío.");
         }
         String limpio = correoInstitucional.trim();
         boolean valido = DOMINIOS_PERMITIDOS.stream().anyMatch(d -> limpio.toLowerCase().endsWith(d));
         if (!valido) {
-            throw new IllegalArgumentException("Dominio institucional no permitido: " + limpio);
+            throw new ValidacionDominioException("Dominio institucional no permitido (use @unl.edu.ec o @utpl.edu.ec): " + limpio);
         }
         this.correoInstitucional = limpio;
     }
 
     public void setUniversidad(String universidad) {
         if (universidad == null || universidad.isBlank()) {
-            throw new IllegalArgumentException("La universidad no puede estar vacía.");
+            throw new ValidacionDominioException("La universidad no puede estar vacía.");
         }
         this.universidad = universidad.trim();
     }

@@ -1,5 +1,6 @@
 package ec.edu.unl.edurent.dominio;
 
+import ec.edu.unl.edurent.excepciones.ValidacionDominioException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -15,7 +16,7 @@ public class KitLaboratorio extends Articulo {
                           int componentesEsperados, String nivelDesgaste) {
         super(titulo, descripcion, precioEstimado);
         if (componentesEsperados <= 0) {
-            throw new IllegalArgumentException("El kit debe tener al menos un componente esperado.");
+            throw new ValidacionDominioException("El kit debe tener al menos un componente esperado.");
         }
         this.componentesEsperados = componentesEsperados;
         this.listaComponentes = new ArrayList<>();
@@ -24,7 +25,7 @@ public class KitLaboratorio extends Articulo {
 
     public void agregarComponente(String componente) {
         if (componente == null || componente.isBlank()) {
-            throw new IllegalArgumentException("El nombre del componente no puede estar vacío.");
+            throw new ValidacionDominioException("El nombre del componente no puede estar vacío.");
         }
         listaComponentes.add(componente.trim());
     }
@@ -53,7 +54,7 @@ public class KitLaboratorio extends Articulo {
 
     public void setNivelDesgaste(String nivelDesgaste) {
         if (nivelDesgaste == null || nivelDesgaste.isBlank()) {
-            throw new IllegalArgumentException("El nivel de desgaste no puede estar vacío.");
+            throw new ValidacionDominioException("El nivel de desgaste no puede estar vacío.");
         }
         this.nivelDesgaste = nivelDesgaste.trim().toUpperCase();
     }

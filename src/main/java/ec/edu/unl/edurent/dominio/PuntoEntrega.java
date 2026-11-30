@@ -1,5 +1,6 @@
 package ec.edu.unl.edurent.dominio;
 
+import ec.edu.unl.edurent.excepciones.ValidacionDominioException;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,7 +19,7 @@ public class PuntoEntrega {
         if (campusUniversitario == null || campusUniversitario.isBlank()
                 || ubicacionEspecifica == null || ubicacionEspecifica.isBlank()
                 || horarioAtencion == null || horarioAtencion.isBlank()) {
-            throw new IllegalArgumentException("Todos los datos del punto de entrega son obligatorios.");
+            throw new ValidacionDominioException("Todos los datos del punto de entrega son obligatorios.");
         }
         contadorPuntos++;
         this.idPunto = String.format("PTO-%02d", contadorPuntos);
@@ -45,7 +46,7 @@ public class PuntoEntrega {
 
     public void registrarEncuentro(Transaccion transaccion) {
         if (transaccion == null) {
-            throw new IllegalArgumentException("La transacción no puede ser nula.");
+            throw new ValidacionDominioException("La transacción del encuentro no puede ser nula.");
         }
         encuentros.add(transaccion);
     }

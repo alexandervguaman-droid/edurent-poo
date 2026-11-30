@@ -1,5 +1,8 @@
 package ec.edu.unl.edurent.dominio;
 
+import ec.edu.unl.edurent.excepciones.OperacionInvalidaException;
+import ec.edu.unl.edurent.excepciones.ValidacionDominioException;
+
 public class DepositoGarantia {
     public static final String PENDIENTE = "PENDIENTE";
     public static final String RETENIDO = "RETENIDO";
@@ -15,7 +18,7 @@ public class DepositoGarantia {
 
     DepositoGarantia(double monto) {
         if (monto <= 0) {
-            throw new IllegalArgumentException("El monto de la garantía debe ser mayor que cero.");
+            throw new ValidacionDominioException("El monto de la garantía debe ser mayor que cero.");
         }
         contadorGarantias++;
         this.idGarantia = String.format("GAR-%03d", contadorGarantias);
@@ -35,15 +38,18 @@ public class DepositoGarantia {
 
     public void liberarFondos() {
         if (!RETENIDO.equals(estadoGarantia)) {
-            throw new IllegalStateException("Solo se pueden liberar garantías en estado RETENIDO.");
+            throw new OperacionInvalidaException("Solo se pueden liberar garantías en estado RETENIDO. Estado actual: " + estadoGarantia);
         }
         this.estadoGarantia = LIBERADO;
         this.motivoRetencion = "Artículo devuelto sin novedades";
     }
 
     public void ejecutarPenalizacion(double montoPenalizacion) {
+        if (!RETENIDO.equals(estadoGarantia)) {
+            throw new OperacionInvalidaException("Solo se puede penalizar una garantía en estado RETENIDO.");
+        }
         if (montoPenalizacion <= 0 || montoPenalizacion > montoRetenido) {
-            throw new IllegalArgumentException("La penalización debe ser positiva y no mayor al monto retenido (" + montoRetenido + ").");
+            throw new ValidacionDominioException("La penalización debe ser positiva y no mayor al monto retenido ($" + montoRetenido + ").");
         }
         this.montoRetenido -= montoPenalizacion;
         this.estadoGarantia = PENALIZADO;

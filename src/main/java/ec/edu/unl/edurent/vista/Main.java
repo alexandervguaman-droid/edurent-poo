@@ -1,6 +1,8 @@
 package ec.edu.unl.edurent.vista;
 
 import ec.edu.unl.edurent.dominio.*;
+import ec.edu.unl.edurent.excepciones.OperacionInvalidaException;
+import ec.edu.unl.edurent.excepciones.ValidacionDominioException;
 import ec.edu.unl.edurent.negocio.GestorEduRent;
 
 import java.time.LocalDate;
@@ -28,12 +30,14 @@ public class Main {
                     case 0 -> System.out.println("Saliendo del sistema EduRent...");
                     default -> System.out.println("[AVISO] Opción inválida. Seleccione entre 0 y 5.");
                 }
+            } catch (ValidacionDominioException e) {
+                System.out.println("[EXCEPCIÓN VALIDACIÓN] " + e.getMessage());
+            } catch (OperacionInvalidaException e) {
+                System.out.println("[EXCEPCIÓN OPERACIÓN] " + e.getMessage());
             } catch (NumberFormatException e) {
-                System.out.println("[EXCEPCIÓN CONTROLADA] Entrada numérica inválida: " + e.getMessage());
-            } catch (IllegalArgumentException | IllegalStateException e) {
-                System.out.println("[EXCEPCIÓN CONTROLADA] " + e.getClass().getSimpleName() + ": " + e.getMessage());
+                System.out.println("[EXCEPCIÓN ENTRADA] Debe ingresar un valor numérico válido.");
             } catch (DateTimeParseException e) {
-                System.out.println("[EXCEPCIÓN CONTROLADA] Formato de fecha inválido. Use el formato AAAA-MM-DD.");
+                System.out.println("[EXCEPCIÓN FECHA] Formato de fecha inválido. Use el formato AAAA-MM-DD.");
             }
         }
     }
@@ -76,7 +80,6 @@ public class Main {
         System.out.print("Precio estimado ($): ");
         double precio = Double.parseDouble(scanner.nextLine().trim());
 
-        // Referencia polimórfica de la superclase Articulo
         Articulo nuevoArticulo;
 
         switch (tipo) {
@@ -110,7 +113,7 @@ public class Main {
                 }
                 nuevoArticulo = kit;
             }
-            default -> throw new IllegalArgumentException("Tipo de artículo no válido.");
+            default -> throw new ValidacionDominioException("Tipo de artículo no válido (elija 1, 2 o 3).");
         }
 
         gestor.publicarArticulo(est, nuevoArticulo);
