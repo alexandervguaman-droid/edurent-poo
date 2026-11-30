@@ -1,7 +1,9 @@
 package ec.edu.unl.edurent.negocio;
 
 import ec.edu.unl.edurent.dominio.*;
+import ec.edu.unl.edurent.excepciones.OperacionInvalidaException;
 import ec.edu.unl.edurent.excepciones.ValidacionDominioException;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,10 +27,35 @@ public class GestorEduRent {
     }
 
     public Estudiante registrarEstudiante(String nombres, String apellidos, String correo, String universidad) {
+        if (correo != null && existeCorreoRegistrado(correo.trim())) {
+            throw new ValidacionDominioException("Ya existe una cuenta registrada con el correo: " + correo);
+        }
         Estudiante est = new Estudiante(nombres, apellidos, correo, universidad);
         est.registrarPerfil();
         estudiantes.add(est);
         return est;
+    }
+
+    public Estudiante iniciarSesionPorCorreo(String correo) {
+        if (correo == null || correo.isBlank()) {
+            throw new ValidacionDominioException("Debe ingresar su correo institucional para iniciar sesión.");
+        }
+        String correoLimpio = correo.trim();
+        for (Estudiante est : estudiantes) {
+            if (est.getCorreoInstitucional().equalsIgnoreCase(correoLimpio)) {
+                return est;
+            }
+        }
+        throw new ValidacionDominioException("No se encontró ninguna cuenta con el correo: " + correoLimpio);
+    }
+
+    private boolean existeCorreoRegistrado(String correo) {
+        for (Estudiante est : estudiantes) {
+            if (est.getCorreoInstitucional().equalsIgnoreCase(correo)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void publicarArticulo(Estudiante propietario, Articulo articulo) {
@@ -39,10 +66,27 @@ public class GestorEduRent {
         catalogoArticulos.add(articulo);
     }
 
+    public Estudiante obtenerPropietarioDeArticulo(Articulo articulo) {
+        if (articulo == null) {
+            throw new ValidacionDominioException("El artículo no puede ser nulo.");
+        }
+        for (Estudiante est : estudiantes) {
+            if (est.getArticulosPublicados().contains(articulo)) {
+                return est;
+            }
+        }
+        return null;
+    }
+
     public Transaccion crearAlquiler(String idArrendatario, String idArticulo, int indicePunto,
                                      LocalDate fechaInicio, LocalDate fechaFin) {
         Estudiante arrendatario = buscarEstudiantePorId(idArrendatario);
         Articulo articulo = buscarArticuloPorId(idArticulo);
+
+        Estudiante propietario = obtenerPropietarioDeArticulo(articulo);
+        if (propietario != null && propietario.getIdEstudiante().equals(arrendatario.getIdEstudiante())) {
+            throw new OperacionInvalidaException("No puedes alquilar un artículo publicado por ti mismo.");
+        }
 
         if (indicePunto < 0 || indicePunto >= puntosEntrega.size()) {
             throw new ValidacionDominioException("Índice de punto de entrega fuera de rango (0 a " + (puntosEntrega.size() - 1) + ").");
@@ -79,7 +123,7 @@ public class GestorEduRent {
         throw new ValidacionDominioException("No existe una transacción con el ID: " + idTransaccion);
     }
 
-    private Estudiante buscarEstudiantePorId(String idEstudiante) {
+    public Estudiante buscarEstudiantePorId(String idEstudiante) {
         if (idEstudiante == null || idEstudiante.isBlank()) {
             throw new ValidacionDominioException("Debe ingresar un ID de estudiante válido.");
         }

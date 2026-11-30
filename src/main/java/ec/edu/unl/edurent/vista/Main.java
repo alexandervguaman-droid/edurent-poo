@@ -7,56 +7,110 @@ import ec.edu.unl.edurent.negocio.GestorEduRent;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.Scanner;
 
 public class Main {
     private static final Scanner scanner = new Scanner(System.in);
     private static final GestorEduRent gestor = new GestorEduRent();
+    private static Estudiante usuarioActivo = null;
 
     public static void main(String[] args) {
         cargarDatosIniciales();
         int opcion = -1;
 
         while (opcion != 0) {
-            mostrarMenu();
             try {
-                opcion = Integer.parseInt(scanner.nextLine().trim());
-                switch (opcion) {
-                    case 1 -> ejecutarEscenario1RegistroYPublicacion();
-                    case 2 -> listarCatalogoPolimorfico();
-                    case 3 -> ejecutarEscenario2SolicitudAlquiler();
-                    case 4 -> ejecutarEscenario2EntregaYDevolucion();
-                    case 5 -> listarTransacciones();
-                    case 0 -> System.out.println("Saliendo del sistema EduRent...");
-                    default -> System.out.println("[AVISO] Opción inválida. Seleccione entre 0 y 5.");
+                if (usuarioActivo == null) {
+                    mostrarMenuAcceso();
+                    opcion = Integer.parseInt(scanner.nextLine().trim());
+                    switch (opcion) {
+                        case 1 -> iniciarSesionCliente();
+                        case 2 -> registrarNuevoCliente();
+                        case 3 -> listarComunidadEstudiantil();
+                        case 0 -> System.out.println("Saliendo del sistema EduRent...");
+                        default -> System.out.println("[AVISO] Opción inválida. Seleccione entre 0 y 3.");
+                    }
+                } else {
+                    mostrarMenuPrincipal();
+                    opcion = Integer.parseInt(scanner.nextLine().trim());
+                    switch (opcion) {
+                        case 1 -> publicarArticuloComoCliente();
+                        case 2 -> listarCatalogoPolimorfico();
+                        case 3 -> solicitarAlquilerComoCliente();
+                        case 4 -> devolverYCalificarMutuamente();
+                        case 5 -> listarMisTransaccionesYPerfil();
+                        case 6 -> {
+                            System.out.println("[SESIÓN] Cerrando sesión de " + usuarioActivo.getNombres() + "...");
+                            usuarioActivo = null;
+                        }
+                        case 0 -> System.out.println("Saliendo del sistema EduRent...");
+                        default -> System.out.println("[AVISO] Opción inválida. Seleccione entre 0 y 6.");
+                    }
                 }
             } catch (ValidacionDominioException e) {
                 System.out.println("[EXCEPCIÓN VALIDACIÓN] " + e.getMessage());
             } catch (OperacionInvalidaException e) {
                 System.out.println("[EXCEPCIÓN OPERACIÓN] " + e.getMessage());
             } catch (NumberFormatException e) {
-                System.out.println("[EXCEPCIÓN ENTRADA] Debe ingresar un valor numérico válido.");
+                System.out.println("[EXCEPCIÓN ENTRADA] Debe ingresar un número válido.");
             } catch (DateTimeParseException e) {
-                System.out.println("[EXCEPCIÓN FECHA] Formato de fecha inválido. Use el formato AAAA-MM-DD.");
+                System.out.println("[EXCEPCIÓN FECHA] Formato de fecha inválido. Use AAAA-MM-DD (ej. 2026-12-05).");
             }
         }
     }
 
-    private static void mostrarMenu() {
+    private static void mostrarMenuAcceso() {
         System.out.println("\n=======================================================");
         System.out.println("     EDURENT - PLATAFORMA DE ALQUILER UNIVERSITARIO    ");
         System.out.println("=======================================================");
-        System.out.println("1. [Escenario 1] Registrar estudiante y publicar artículo");
-        System.out.println("2. Listar catálogo general (Demostración Polimórfica)");
-        System.out.println("3. [Escenario 2] Solicitar alquiler de artículo");
-        System.out.println("4. [Escenario 2] Confirmar entrega y finalizar devolución");
-        System.out.println("5. Consultar historial de transacciones");
+        System.out.println("1. Iniciar sesión (Seleccionar cuenta registrada)");
+        System.out.println("2. Registrar nueva cuenta de estudiante");
+        System.out.println("3. Ver estudiantes registrados");
         System.out.println("0. Salir");
         System.out.print("Seleccione una opción: ");
     }
 
-    private static void ejecutarEscenario1RegistroYPublicacion() {
-        System.out.println("\n--- ESCENARIO 1: REGISTRO DE ESTUDIANTE Y PUBLICACIÓN ---");
+    private static void mostrarMenuPrincipal() {
+        System.out.println("\n=======================================================");
+        System.out.printf(" SESIÓN ACTIVA: %s %s (%s) | Reputación: %.2f/5.00%n",
+                usuarioActivo.getNombres(), usuarioActivo.getApellidos(),
+                usuarioActivo.getIdEstudiante(), usuarioActivo.getReputacion());
+        System.out.println("=======================================================");
+        System.out.println("1. Publicar un artículo en el catálogo (Rol Arrendador)");
+        System.out.println("2. Explorar catálogo general (Polimorfismo)");
+        System.out.println("3. Solicitar alquiler de un artículo (Rol Arrendatario)");
+        System.out.println("4. Confirmar entrega, devolver y calificar mutuamente");
+        System.out.println("5. Mi perfil, mis artículos y mis transacciones");
+        System.out.println("6. Cambiar de usuario (Cerrar sesión)");
+        System.out.println("0. Salir");
+        System.out.print("Seleccione una opción: ");
+    }
+
+    private static void iniciarSesionCliente() {
+        List<Estudiante> lista = gestor.getEstudiantes();
+        if (lista.isEmpty()) {
+            System.out.println("No hay estudiantes registrados. Cree una cuenta primero.");
+            return;
+        }
+        System.out.println("\n--- INICIO DE SESIÓN ---");
+        for (int i = 0; i < lista.size(); i++) {
+            Estudiante e = lista.get(i);
+            System.out.printf("  %d. %s %s (%s)%n", (i + 1), e.getNombres(), e.getApellidos(), e.getCorreoInstitucional());
+        }
+        System.out.print("Seleccione el número de su cuenta (1-" + lista.size() + "): ");
+        int numCuenta = Integer.parseInt(scanner.nextLine().trim());
+
+        if (numCuenta < 1 || numCuenta > lista.size()) {
+            throw new ValidacionDominioException("Número de cuenta fuera de rango (elija entre 1 y " + lista.size() + ").");
+        }
+        Estudiante seleccionado = lista.get(numCuenta - 1);
+        usuarioActivo = gestor.iniciarSesionPorCorreo(seleccionado.getCorreoInstitucional());
+        System.out.println("[OK] Bienvenido/a de nuevo, " + usuarioActivo.getNombres() + " " + usuarioActivo.getApellidos() + ".");
+    }
+
+    private static void registrarNuevoCliente() {
+        System.out.println("\n--- REGISTRO DE NUEVO ESTUDIANTE ---");
         System.out.print("Nombres: ");
         String nombres = scanner.nextLine();
         System.out.print("Apellidos: ");
@@ -66,11 +120,27 @@ public class Main {
         System.out.print("Universidad: ");
         String universidad = scanner.nextLine();
 
-        Estudiante est = gestor.registrarEstudiante(nombres, apellidos, correo, universidad);
-        System.out.println("[OK] Estudiante registrado: " + est);
+        usuarioActivo = gestor.registrarEstudiante(nombres, apellidos, correo, universidad);
+        System.out.println("[OK] Cuenta creada e iniciada automáticamente: " + usuarioActivo);
+    }
 
-        System.out.println("\nSeleccione tipo de artículo: 1. Libro | 2. Equipo Electrónico | 3. Kit de Laboratorio");
-        System.out.print("Tipo: ");
+    private static void listarComunidadEstudiantil() {
+        System.out.println("\n--- ESTUDIANTES REGISTRADOS ---");
+        List<Estudiante> lista = gestor.getEstudiantes();
+        for (int i = 0; i < lista.size(); i++) {
+            Estudiante e = lista.get(i);
+            System.out.printf("  %d. %s | Correo: %s | Reputación: %.2f (%d calif.)%n",
+                    (i + 1), e, e.getCorreoInstitucional(), e.getReputacion(), e.getTotalCalificaciones());
+        }
+    }
+
+    private static void publicarArticuloComoCliente() {
+        System.out.println("\n--- PUBLICAR ARTÍCULO COMO: " + usuarioActivo.getNombres() + " ---");
+        System.out.println("Categorías disponibles:");
+        System.out.println("  1. Libro");
+        System.out.println("  2. Equipo Electrónico");
+        System.out.println("  3. Kit de Laboratorio");
+        System.out.print("Seleccione categoría (1-3): ");
         int tipo = Integer.parseInt(scanner.nextLine().trim());
 
         System.out.print("Título: ");
@@ -81,7 +151,6 @@ public class Main {
         double precio = Double.parseDouble(scanner.nextLine().trim());
 
         Articulo nuevoArticulo;
-
         switch (tipo) {
             case 1 -> {
                 System.out.print("Autor: ");
@@ -113,78 +182,157 @@ public class Main {
                 }
                 nuevoArticulo = kit;
             }
-            default -> throw new ValidacionDominioException("Tipo de artículo no válido (elija 1, 2 o 3).");
+            default -> throw new ValidacionDominioException("Categoría no válida (elija entre 1 y 3).");
         }
 
-        gestor.publicarArticulo(est, nuevoArticulo);
-        System.out.println("[OK] Artículo publicado en el catálogo general:");
+        gestor.publicarArticulo(usuarioActivo, nuevoArticulo);
+        System.out.println("[OK] Artículo publicado a nombre de " + usuarioActivo.getNombres() + ":");
         System.out.println("     " + nuevoArticulo.mostrarDetalles());
     }
 
     private static void listarCatalogoPolimorfico() {
-        System.out.println("\n--- CATÁLOGO GENERAL (RECORRIDO POLIMÓRFICO List<Articulo>) ---");
-        if (gestor.getCatalogoArticulos().isEmpty()) {
+        System.out.println("\n--- CATÁLOGO GENERAL (RECORRIDO POLIMÓRFICO) ---");
+        List<Articulo> catalogo = gestor.getCatalogoArticulos();
+        if (catalogo.isEmpty()) {
             System.out.println("No hay artículos registrados.");
             return;
         }
-        for (Articulo art : gestor.getCatalogoArticulos()) {
-            System.out.println(art.mostrarDetalles());
+        for (int i = 0; i < catalogo.size(); i++) {
+            Articulo art = catalogo.get(i);
+            Estudiante duenio = gestor.obtenerPropietarioDeArticulo(art);
+            String nombreDuenio = (duenio != null)
+                    ? duenio.getNombres() + " " + duenio.getApellidos()
+                    : "Desconocido";
+            System.out.printf("  %d. %s | Dueño: %s%n", (i + 1), art.mostrarDetalles(), nombreDuenio);
         }
     }
 
-    private static void ejecutarEscenario2SolicitudAlquiler() {
-        System.out.println("\n--- ESCENARIO 2: SOLICITUD DE ALQUILER ---");
-        System.out.println("Estudiantes registrados:");
-        for (Estudiante e : gestor.getEstudiantes()) {
-            System.out.println("  " + e);
-        }
-        System.out.print("ID del estudiante arrendatario (ej. EST-002): ");
-        String idEst = scanner.nextLine();
-
-        listarCatalogoPolimorfico();
-        System.out.print("ID del artículo a alquilar (ej. ART-001): ");
-        String idArt = scanner.nextLine();
-
-        System.out.println("Puntos de entrega disponibles:");
-        for (int i = 0; i < gestor.getPuntosEntrega().size(); i++) {
-            System.out.println("  " + i + ". " + gestor.getPuntosEntrega().get(i));
-        }
-        System.out.print("Seleccione índice del punto de entrega: ");
-        int idxPunto = Integer.parseInt(scanner.nextLine().trim());
-
-        System.out.print("Fecha de inicio (AAAA-MM-DD): ");
-        LocalDate inicio = LocalDate.parse(scanner.nextLine().trim());
-        System.out.print("Fecha de fin (AAAA-MM-DD): ");
-        LocalDate fin = LocalDate.parse(scanner.nextLine().trim());
-
-        Transaccion trx = gestor.crearAlquiler(idEst, idArt, idxPunto, inicio, fin);
-        System.out.println("[OK] Alquiler iniciado correctamente:");
-        System.out.println("     " + trx);
-    }
-
-    private static void ejecutarEscenario2EntregaYDevolucion() {
-        System.out.println("\n--- ESCENARIO 2: ENTREGA Y DEVOLUCIÓN ---");
-        listarTransacciones();
-        System.out.print("Ingrese ID de la transacción a completar (ej. TRX-001): ");
-        String idTrx = scanner.nextLine();
-
-        Transaccion trx = gestor.buscarTransaccionPorId(idTrx);
-        trx.confirmarEntrega();
-        System.out.println("[OK] Entrega física registrada en " + trx.getPuntoEntrega().getCampusUniversitario());
-
-        trx.finalizarTransaccion();
-        System.out.println("[OK] Devolución completada y garantía liberada:");
-        System.out.println("     " + trx);
-    }
-
-    private static void listarTransacciones() {
-        System.out.println("\n--- HISTORIAL DE TRANSACCIONES ---");
-        if (gestor.getTransacciones().isEmpty()) {
-            System.out.println("No hay transacciones registradas.");
+    private static void solicitarAlquilerComoCliente() {
+        List<Articulo> catalogo = gestor.getCatalogoArticulos();
+        if (catalogo.isEmpty()) {
+            System.out.println("No hay artículos disponibles para alquilar.");
             return;
         }
+
+        System.out.println("\n--- SOLICITAR ALQUILER COMO: " + usuarioActivo.getNombres() + " ---");
+        listarCatalogoPolimorfico();
+        System.out.print("Seleccione el número del artículo (1-" + catalogo.size() + "): ");
+        int numArticulo = Integer.parseInt(scanner.nextLine().trim());
+
+        if (numArticulo < 1 || numArticulo > catalogo.size()) {
+            throw new ValidacionDominioException("Número de artículo fuera de rango (elija entre 1 y " + catalogo.size() + ").");
+        }
+        Articulo articuloSeleccionado = catalogo.get(numArticulo - 1);
+
+        List<PuntoEntrega> puntos = gestor.getPuntosEntrega();
+        System.out.println("Puntos de entrega universitarios disponibles:");
+        for (int i = 0; i < puntos.size(); i++) {
+            System.out.println("  " + (i + 1) + ". " + puntos.get(i));
+        }
+        System.out.print("Seleccione el número del punto de entrega (1-" + puntos.size() + "): ");
+        int numPunto = Integer.parseInt(scanner.nextLine().trim());
+
+        if (numPunto < 1 || numPunto > puntos.size()) {
+            throw new ValidacionDominioException("Número de punto de entrega fuera de rango (elija entre 1 y " + puntos.size() + ").");
+        }
+
+        System.out.print("Fecha de inicio (AAAA-MM-DD, ej. 2026-12-01): ");
+        LocalDate inicio = LocalDate.parse(scanner.nextLine().trim());
+        System.out.print("Fecha de fin (AAAA-MM-DD, ej. 2026-12-05): ");
+        LocalDate fin = LocalDate.parse(scanner.nextLine().trim());
+
+        Transaccion trx = gestor.crearAlquiler(
+                usuarioActivo.getIdEstudiante(),
+                articuloSeleccionado.getIdArticulo(),
+                numPunto - 1,
+                inicio,
+                fin
+        );
+        System.out.println("[OK] Alquiler iniciado y garantía retenida:");
+        System.out.println("     " + trx);
+    }
+
+    private static void devolverYCalificarMutuamente() {
+        List<Transaccion> transacciones = gestor.getTransacciones();
+        System.out.println("\n--- ENTREGA, DEVOLUCIÓN Y CALIFICACIÓN MUTUA ---");
+        if (transacciones.isEmpty()) {
+            System.out.println("No existen transacciones registradas.");
+            return;
+        }
+        for (int i = 0; i < transacciones.size(); i++) {
+            System.out.println("  " + (i + 1) + ". " + transacciones.get(i));
+        }
+
+        System.out.print("Seleccione el número de la transacción a finalizar (1-" + transacciones.size() + "): ");
+        int numTrx = Integer.parseInt(scanner.nextLine().trim());
+
+        if (numTrx < 1 || numTrx > transacciones.size()) {
+            throw new ValidacionDominioException("Número de transacción fuera de rango (elija entre 1 y " + transacciones.size() + ").");
+        }
+
+        Transaccion trx = transacciones.get(numTrx - 1);
+        Estudiante arrendatario = trx.getArrendatario();
+        Estudiante propietario = gestor.obtenerPropietarioDeArticulo(trx.getArticulo());
+
+        boolean esArrendatario = usuarioActivo.getIdEstudiante().equals(arrendatario.getIdEstudiante());
+        boolean esPropietario = propietario != null && usuarioActivo.getIdEstudiante().equals(propietario.getIdEstudiante());
+        if (!esArrendatario && !esPropietario) {
+            throw new OperacionInvalidaException("Solo el arrendatario o el propietario de esta transacción pueden cerrarla.");
+        }
+
+        if (Transaccion.EN_CURSO.equals(trx.getEstadoActual())) {
+            trx.confirmarEntrega();
+            System.out.println("[OK] Encuentro confirmado en " + trx.getPuntoEntrega().getCampusUniversitario());
+        }
+
+        trx.finalizarTransaccion();
+        System.out.println("[OK] Artículo devuelto y depósito de garantía liberado:");
+        System.out.println("     " + trx);
+
+        if (propietario != null) {
+            System.out.println("\n--- CALIFICACIÓN MUTUA DE REPUTACIÓN (1 a 5 estrellas) ---");
+            System.out.print("Calificación de " + arrendatario.getNombres() + " hacia el propietario " + propietario.getNombres() + " (1-5): ");
+            int notaParaPropietario = Integer.parseInt(scanner.nextLine().trim());
+            propietario.calificarUsuario(notaParaPropietario);
+
+            System.out.print("Calificación de " + propietario.getNombres() + " hacia el arrendatario " + arrendatario.getNombres() + " (1-5): ");
+            int notaParaArrendatario = Integer.parseInt(scanner.nextLine().trim());
+            arrendatario.calificarUsuario(notaParaArrendatario);
+
+            System.out.printf("[OK] Reputaciones actualizadas -> %s: %.2f/5.00 | %s: %.2f/5.00%n",
+                    propietario.getNombres(), propietario.getReputacion(),
+                    arrendatario.getNombres(), arrendatario.getReputacion());
+        }
+    }
+
+    private static void listarMisTransaccionesYPerfil() {
+        System.out.println("\n--- MI PERFIL Y ACTIVIDAD ---");
+        System.out.printf("Estudiante: %s | Correo: %s | Reputación: %.2f/5.00 (%d calificaciones)%n",
+                usuarioActivo, usuarioActivo.getCorreoInstitucional(),
+                usuarioActivo.getReputacion(), usuarioActivo.getTotalCalificaciones());
+
+        System.out.println("\nMis artículos publicados:");
+        if (usuarioActivo.getArticulosPublicados().isEmpty()) {
+            System.out.println("  (Aún no has publicado artículos)");
+        } else {
+            int i = 1;
+            for (Articulo art : usuarioActivo.getArticulosPublicados()) {
+                System.out.println("  " + (i++) + ". " + art.mostrarDetalles());
+            }
+        }
+
+        System.out.println("\nTransacciones donde participo:");
+        int idx = 1;
         for (Transaccion trx : gestor.getTransacciones()) {
-            System.out.println(trx);
+            Estudiante duenio = gestor.obtenerPropietarioDeArticulo(trx.getArticulo());
+            boolean participa = trx.getArrendatario().getIdEstudiante().equals(usuarioActivo.getIdEstudiante())
+                    || (duenio != null && duenio.getIdEstudiante().equals(usuarioActivo.getIdEstudiante()));
+            if (participa) {
+                System.out.println("  " + (idx++) + ". " + trx);
+            }
+        }
+        if (idx == 1) {
+            System.out.println("  (No tienes transacciones registradas)");
         }
     }
 
