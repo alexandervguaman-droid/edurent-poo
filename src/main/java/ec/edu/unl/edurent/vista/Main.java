@@ -75,7 +75,7 @@ public class Main {
         System.out.println("\n=======================================================");
         System.out.printf(" SESIÓN ACTIVA: %s %s (%s) | Reputación: %.2f/5.00%n",
                 usuarioActivo.getNombres(), usuarioActivo.getApellidos(),
-                usuarioActivo.getIdEstudiante(), usuarioActivo.getReputacion());
+                usuarioActivo.getIdEstudiante(), usuarioActivo.obtenerPromedio());
         System.out.println("=======================================================");
         System.out.println("1. Publicar un artículo en el catálogo (Rol Arrendador)");
         System.out.println("2. Explorar catálogo general (Polimorfismo)");
@@ -130,7 +130,7 @@ public class Main {
         for (int i = 0; i < lista.size(); i++) {
             Estudiante e = lista.get(i);
             System.out.printf("  %d. %s | Correo: %s | Reputación: %.2f (%d calif.)%n",
-                    (i + 1), e, e.getCorreoInstitucional(), e.getReputacion(), e.getTotalCalificaciones());
+                    (i + 1), e, e.getCorreoInstitucional(), e.obtenerPromedio(), e.getTotalCalificaciones());
         }
     }
 
@@ -291,17 +291,20 @@ public class Main {
 
         if (propietario != null) {
             System.out.println("\n--- CALIFICACIÓN MUTUA DE REPUTACIÓN (1 a 5 estrellas) ---");
+            Calificable califPropietario = propietario;
+            Calificable califArrendatario = arrendatario;
+
             System.out.print("Calificación de " + arrendatario.getNombres() + " hacia el propietario " + propietario.getNombres() + " (1-5): ");
             int notaParaPropietario = Integer.parseInt(scanner.nextLine().trim());
-            propietario.calificarUsuario(notaParaPropietario);
+            califPropietario.registrarCalificacion(notaParaPropietario);
 
             System.out.print("Calificación de " + propietario.getNombres() + " hacia el arrendatario " + arrendatario.getNombres() + " (1-5): ");
             int notaParaArrendatario = Integer.parseInt(scanner.nextLine().trim());
-            arrendatario.calificarUsuario(notaParaArrendatario);
+            califArrendatario.registrarCalificacion(notaParaArrendatario);
 
             System.out.printf("[OK] Reputaciones actualizadas -> %s: %.2f/5.00 | %s: %.2f/5.00%n",
-                    propietario.getNombres(), propietario.getReputacion(),
-                    arrendatario.getNombres(), arrendatario.getReputacion());
+                    propietario.getNombres(), califPropietario.obtenerPromedio(),
+                    arrendatario.getNombres(), califArrendatario.obtenerPromedio());
         }
     }
 
@@ -309,7 +312,7 @@ public class Main {
         System.out.println("\n--- MI PERFIL Y ACTIVIDAD ---");
         System.out.printf("Estudiante: %s | Correo: %s | Reputación: %.2f/5.00 (%d calificaciones)%n",
                 usuarioActivo, usuarioActivo.getCorreoInstitucional(),
-                usuarioActivo.getReputacion(), usuarioActivo.getTotalCalificaciones());
+                usuarioActivo.obtenerPromedio(), usuarioActivo.getTotalCalificaciones());
 
         System.out.println("\nMis artículos publicados:");
         if (usuarioActivo.getArticulosPublicados().isEmpty()) {

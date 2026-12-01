@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public class Estudiante {
+public class Estudiante implements Calificable {
     public static final float REPUTACION_MAXIMA = 5.0f;
     private static final List<String> DOMINIOS_PERMITIDOS = List.of("@unl.edu.ec", "@utpl.edu.ec");
     private static int contadorEstudiantes = 0;
@@ -57,13 +57,19 @@ public class Estudiante {
         articulosPublicados.add(articulo);
     }
 
-    public void calificarUsuario(int puntuacion) {
-        if (puntuacion < 1 || puntuacion > REPUTACION_MAXIMA) {
-            throw new ValidacionDominioException("La calificación debe estar entre 1 y 5. Valor recibido: " + puntuacion);
+    @Override
+    public void registrarCalificacion(int estrellas) {
+        if (estrellas < 1 || estrellas > REPUTACION_MAXIMA) {
+            throw new ValidacionDominioException("La calificación debe estar entre 1 y 5. Valor recibido: " + estrellas);
         }
-        float sumaTotal = (this.reputacion * this.totalCalificaciones) + puntuacion;
+        float sumaTotal = (this.reputacion * this.totalCalificaciones) + estrellas;
         this.totalCalificaciones++;
         this.reputacion = sumaTotal / this.totalCalificaciones;
+    }
+
+    @Override
+    public double obtenerPromedio() {
+        return this.reputacion;
     }
 
     public static int getContadorEstudiantes() {
